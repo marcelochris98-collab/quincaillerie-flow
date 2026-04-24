@@ -6,13 +6,14 @@ use App\Models\Client;
 use Illuminate\Http\Request;
 
 class ClientController extends Controller
+//afficher la liste des client 
 {
     public function index()
     {
         $clients = Client::orderBy('name')->get();
         return view('clients.index', compact('clients'));
     }
-
+//  enregistrer un client 
     public function store(Request $request)
     {
         $request->validate([
@@ -28,6 +29,7 @@ class ClientController extends Controller
 
         return back()->with('success', 'Client ajouté avec succès.');
     }
+    // mettre a jour un client dans la base de données 
 
     public function update(Request $request, Client $client)
     {

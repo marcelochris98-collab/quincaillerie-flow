@@ -9,20 +9,24 @@ use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
 {
-    // Liste des caissiers
+    // Liste de tous les utilisateurs (sauf admin)
     public function index()
     {
-        $caissiers = User::where('role', 'caissier')->orderBy('name')->get();
-        return view('users.index', compact('caissiers'));
+        $users = User::where('role', '!=', 'admin')
+                     ->orderBy('role')
+                     ->orderBy('name')
+                     ->get();
+        return view('users.index', compact('users'));
     }
 
-    // Créer un caissier
+    // Créer un utilisateur
     public function store(Request $request)
     {
         $request->validate([
             'name'     => 'required|string|max:100',
             'email'    => 'required|email|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
+            'role'     => 'required|in:caissier,magasinier,comptable',
         ], [
             'name.required'      => 'Le nom est obligatoire.',
             'email.required'     => 'L\'email est obligatoire.',
@@ -30,53 +34,57 @@ class UserController extends Controller
             'password.required'  => 'Le mot de passe est obligatoire.',
             'password.min'       => 'Le mot de passe doit faire au moins 8 caractères.',
             'password.confirmed' => 'Les mots de passe ne correspondent pas.',
+            'role.required'      => 'Le rôle est obligatoire.',
+            'role.in'            => 'Rôle invalide.',
         ]);
 
         User::create([
             'name'     => $request->name,
             'email'    => $request->email,
             'password' => Hash::make($request->password),
-            'role'     => 'caissier',
+            'role'     => $request->role,
         ]);
 
-        return back()->with('success', 'Caissier créé avec succès !');
+        return back()->with('success', '✅ Utilisateur créé avec succès !');
     }
 
-    // Modifier un caissier
+    // Modifier un utilisateur
     public function update(Request $request, User $user)
     {
-        // Empêcher de modifier un admin
         if ($user->isAdmin()) {
             return back()->withErrors(['error' => 'Impossible de modifier un administrateur.']);
         }
 
         $request->validate([
-            'name'  => 'required|string|max:100',
-            'email' => 'required|email|unique:users,email,' . $user->id,
+            'name'     => 'required|string|max:100',
+            'email'    => 'required|email|unique:users,email,' . $user->id,
             'password' => 'nullable|string|min:8|confirmed',
+            'role'     => 'required|in:caissier,magasinier,comptable',
         ], [
             'name.required'      => 'Le nom est obligatoire.',
             'email.unique'       => 'Cet email est déjà utilisé.',
             'password.min'       => 'Le mot de passe doit faire au moins 8 caractères.',
             'password.confirmed' => 'Les mots de passe ne correspondent pas.',
+            'role.required'      => 'Le rôle est obligatoire.',
+            'role.in'            => 'Rôle invalide.',
         ]);
 
         $data = [
             'name'  => $request->name,
             'email' => $request->email,
+            'role'  => $request->role,
         ];
 
-        // Changer le mot de passe seulement si renseigné
         if ($request->filled('password')) {
             $data['password'] = Hash::make($request->password);
         }
 
         $user->update($data);
 
-        return back()->with('success', 'Caissier mis à jour avec succès !');
+        return back()->with('success', '✅ Utilisateur mis à jour avec succès !');
     }
 
-    // Supprimer un caissier
+    // Supprimer un utilisateur
     public function destroy(User $user)
     {
         if ($user->isAdmin()) {
@@ -88,16 +96,16 @@ class UserController extends Controller
         }
 
         $user->delete();
-        return back()->with('success', 'Caissier supprimé avec succès !');
+        return back()->with('success', '✅ Utilisateur supprimé avec succès !');
     }
 
-    // Page changement mot de passe admin
+    // Page changement mot de passe
     public function editPassword()
     {
         return view('users.password');
     }
 
-    // Traitement changement mot de passe admin
+    // Traitement changement mot de passe
     public function updatePassword(Request $request)
     {
         $request->validate([
@@ -110,7 +118,6 @@ class UserController extends Controller
             'password.confirmed'        => 'Les mots de passe ne correspondent pas.',
         ]);
 
-        // Vérifier l'ancien mot de passe
         if (!Hash::check($request->current_password, Auth::user()->password)) {
             return back()->withErrors(['current_password' => 'Mot de passe actuel incorrect.']);
         }
@@ -119,6 +126,6 @@ class UserController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
-        return back()->with('success', 'Mot de passe modifié avec succès !');
+        return back()->with('success', '✅ Mot de passe modifié avec succès !');
     }
 }

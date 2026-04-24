@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 
 class CategoryController extends Controller
 {
+    //afficher la liste des catégories
     public function index()
     {
         $categories = Category::orderBy('name')->get();
